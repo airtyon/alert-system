@@ -18,6 +18,8 @@ public class ChargerLog {
     private ChargerStatus status;
     protected final Random random;
 
+    protected String logStatus = "HEALTHY";
+
     public ChargerLog(String chargerId) {
         random = new Random();
         this.chargerId = chargerId;
@@ -83,7 +85,7 @@ public class ChargerLog {
 
     @Override
     public String toString() {
-        return "ChargerLog{" +
+        return logStatus + " -> ChargerLog{" +
                 "chargerId='" + chargerId + '\'' +
                 ", timestamp=" + timestamp +
                 ", temperature=" + temperature +
