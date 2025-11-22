@@ -4,7 +4,7 @@ import enums.ChargerStatus;
 
 import static enums.ChargerStatus.UNAVAILABLE;
 
-public class UnavailableLog extends ChargerLog{
+public final class UnavailableLog extends ChargerLog{
     public UnavailableLog(String chargerId) {
         super(chargerId);
     }

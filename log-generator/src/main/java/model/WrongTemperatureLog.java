@@ -1,6 +1,6 @@
 package model;
 
-public class WrongTemperatureLog extends ChargerLog{
+public final class WrongTemperatureLog extends ChargerLog{
     public WrongTemperatureLog(String chargerId) {
         super(chargerId);
     }

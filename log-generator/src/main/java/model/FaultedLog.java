@@ -4,7 +4,7 @@ import enums.ChargerStatus;
 
 import static enums.ChargerStatus.FAULTED;
 
-public class FaultedLog extends ChargerLog {
+public final class FaultedLog extends ChargerLog {
     public FaultedLog(String chargerId) {
         super(chargerId);
     }
