@@ -3,24 +3,29 @@ package model;
 import enums.ChargerStatus;
 
 import java.time.LocalDateTime;
+import java.util.Random;
+
+import static enums.ChargerStatus.AVAILABLE;
+import static java.time.LocalDateTime.now;
 
 public class ChargerLog {
-    private final String chargerId;
-    private final LocalDateTime timestamp;
-    private final int temperature;
-    private final int voltage;
-    private final int current;
-    private final String errorCode;
-    private final ChargerStatus status;
+    private String chargerId;
+    private LocalDateTime timestamp;
+    private int temperature;
+    private int voltage;
+    private int current;
+    private String errorCode;
+    private ChargerStatus status;
 
-    public ChargerLog(String chargerId, LocalDateTime timestamp, int temperature, int voltage, int current, String errorCode, ChargerStatus status) {
+    public ChargerLog(String chargerId) {
         this.chargerId = chargerId;
-        this.timestamp = timestamp;
-        this.temperature = temperature;
-        this.voltage = voltage;
-        this.current = current;
-        this.errorCode = errorCode;
-        this.status = status;
+        this.timestamp = now();
+        final var random = new Random();
+        this.temperature = random.nextInt(30, 50);
+        this.voltage = random.nextInt(50, 100);
+        this.current = random.nextInt(150, 200);
+        this.errorCode = "000";
+        this.status = AVAILABLE;
     }
 
     public String getChargerId() {
@@ -49,5 +54,29 @@ public class ChargerLog {
 
     public ChargerStatus getStatus() {
         return status;
+    }
+
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    public void setTemperature(int temperature) {
+        this.temperature = temperature;
+    }
+
+    public void setVoltage(int voltage) {
+        this.voltage = voltage;
+    }
+
+    public void setCurrent(int current) {
+        this.current = current;
+    }
+
+    public void setErrorCode(String errorCode) {
+        this.errorCode = errorCode;
+    }
+
+    public void setStatus(ChargerStatus status) {
+        this.status = status;
     }
 }
