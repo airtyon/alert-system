@@ -9,18 +9,19 @@ import static enums.ChargerStatus.AVAILABLE;
 import static java.time.LocalDateTime.now;
 
 public class ChargerLog {
-    private String chargerId;
+    private final String chargerId;
     private LocalDateTime timestamp;
     private int temperature;
     private int voltage;
     private int current;
     private String errorCode;
     private ChargerStatus status;
+    protected final Random random;
 
     public ChargerLog(String chargerId) {
+        random = new Random();
         this.chargerId = chargerId;
         this.timestamp = now();
-        final var random = new Random();
         this.temperature = random.nextInt(30, 50);
         this.voltage = random.nextInt(50, 100);
         this.current = random.nextInt(150, 200);
