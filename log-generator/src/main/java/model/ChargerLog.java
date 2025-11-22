@@ -91,7 +91,6 @@ public class ChargerLog {
                 ", current=" + current +
                 ", errorCode='" + errorCode + '\'' +
                 ", status=" + status +
-                ", random=" + random +
                 '}';
     }
 }
