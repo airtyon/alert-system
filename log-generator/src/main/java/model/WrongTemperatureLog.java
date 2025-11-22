@@ -1,6 +1,6 @@
 package model;
 
-public final class WrongTemperatureLog extends ChargerLog{
+public final class WrongTemperatureLog extends ChargerLog {
     public WrongTemperatureLog(String chargerId) {
         super(chargerId);
     }
@@ -8,5 +8,10 @@ public final class WrongTemperatureLog extends ChargerLog{
     @Override
     public void setTemperature(int temperature) {
         super.setTemperature(random.nextInt(50, 100));
+    }
+
+    @Override
+    public String toString() {
+        return "Wrong Temperature -> " + super.toString();
     }
 }

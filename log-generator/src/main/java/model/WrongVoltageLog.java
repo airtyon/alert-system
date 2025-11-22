@@ -9,4 +9,9 @@ public final class WrongVoltageLog extends ChargerLog{
     public void setVoltage(int voltage) {
         super.setVoltage(random.nextInt(100, 200));
     }
+
+    @Override
+    public String toString() {
+        return "Wrong Voltage -> " + super.toString();
+    }
 }

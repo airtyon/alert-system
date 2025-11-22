@@ -13,4 +13,9 @@ public final class UnavailableLog extends ChargerLog{
     public void setStatus(ChargerStatus status) {
         super.setStatus(UNAVAILABLE);
     }
+
+    @Override
+    public String toString() {
+        return "Unavailable -> " + super.toString();
+    }
 }
