@@ -80,4 +80,18 @@ public class ChargerLog {
     public void setStatus(ChargerStatus status) {
         this.status = status;
     }
+
+    @Override
+    public String toString() {
+        return "ChargerLog{" +
+                "chargerId='" + chargerId + '\'' +
+                ", timestamp=" + timestamp +
+                ", temperature=" + temperature +
+                ", voltage=" + voltage +
+                ", current=" + current +
+                ", errorCode='" + errorCode + '\'' +
+                ", status=" + status +
+                ", random=" + random +
+                '}';
+    }
 }
