@@ -10,10 +10,20 @@ public class Alert {
     @Id
     private String id;
 
+    private String user;
+
     private List<Expression> expressions;
 
     public String getId() {
         return id;
+    }
+
+    public String getUser() {
+        return user;
+    }
+
+    public void setUser(String user) {
+        this.user = user;
     }
 
     public List<Expression> getExpressions() {
