@@ -29,11 +29,9 @@ public class LogProducer {
     }
 
     public static String generateRandomChars(String candidateChars, int length) {
-        StringBuilder sb = new StringBuilder();
+        final var sb = new StringBuilder();
         for (int i = 0; i < length; i++) {
-            sb.append(
-                    candidateChars.charAt(random.nextInt(candidateChars
-                            .length())));
+            sb.append(candidateChars.charAt(random.nextInt(candidateChars.length())));
         }
 
         return sb.toString();
