@@ -1,5 +1,7 @@
 package de.ertjon.alertmanager.model;
 
+import de.ertjon.alertmanager.to.ExpressionTO;
+
 public class Expression {
     private Attribute attribute;
     private Condition condition;
@@ -27,5 +29,9 @@ public class Expression {
 
     public void setValue(Object value) {
         this.value = value;
+    }
+
+    public ExpressionTO toTO() {
+        return new ExpressionTO(attribute, condition, value);
     }
 }

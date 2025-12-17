@@ -2,7 +2,7 @@ package de.ertjon.alertmanager.controller;
 
 import de.ertjon.alertmanager.model.Alert;
 import de.ertjon.alertmanager.model.Expression;
-import de.ertjon.alertmanager.model.ExpressionTO;
+import de.ertjon.alertmanager.to.ExpressionTO;
 
 import java.util.ArrayList;
 import java.util.List;
