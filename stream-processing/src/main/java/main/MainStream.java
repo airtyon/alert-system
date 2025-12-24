@@ -13,7 +13,7 @@ public class MainStream {
 
         KafkaSource<String> source = KafkaSource.<String>builder()
                 .setBootstrapServers("localhost:9092")
-                .setTopics("logs")
+                .setTopics("logs", "alerts")
                 .setGroupId("flink")
                 .setStartingOffsets(OffsetsInitializer.earliest())
                 .setValueOnlyDeserializer(new SimpleStringSchema())
