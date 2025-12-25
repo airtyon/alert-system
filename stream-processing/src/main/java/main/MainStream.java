@@ -11,16 +11,27 @@ public class MainStream {
     public static void main(String[] args) throws Exception {
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
 
-        KafkaSource<String> source = KafkaSource.<String>builder()
+        KafkaSource<String> logsSource = KafkaSource.<String>builder()
                 .setBootstrapServers("localhost:9092")
-                .setTopics("logs", "alerts")
+                .setTopics("logs")
                 .setGroupId("flink")
                 .setStartingOffsets(OffsetsInitializer.earliest())
                 .setValueOnlyDeserializer(new SimpleStringSchema())
                 .build();
 
-        DataStreamSource<String> stream = env.fromSource(source, WatermarkStrategy.noWatermarks(), "Kafka Source");
-        stream.print();
+        DataStreamSource<String> logsStream = env.fromSource(logsSource, WatermarkStrategy.noWatermarks(), "Kafka Source");
+        logsStream.print();
+
+        KafkaSource<String> alertsSource = KafkaSource.<String>builder()
+                .setBootstrapServers("localhost:9092")
+                .setTopics("alerts")
+                .setGroupId("flink")
+                .setStartingOffsets(OffsetsInitializer.earliest())
+                .setValueOnlyDeserializer(new SimpleStringSchema())
+                .build();
+
+        DataStreamSource<String> alertsStream = env.fromSource(alertsSource, WatermarkStrategy.noWatermarks(), "Kafka Source");
+        alertsStream.print();
         env.execute("Kafka Stream Job");
     }
 }
