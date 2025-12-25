@@ -83,6 +83,10 @@ public class ChargerLog {
         this.status = status;
     }
 
+    public String getLogStatus() {
+        return logStatus;
+    }
+
     @Override
     public String toString() {
         return logStatus + " -> ChargerLog{" +

@@ -1,7 +1,5 @@
 package model;
 
-import enums.ChargerStatus;
-
 import static enums.ChargerStatus.UNAVAILABLE;
 
 public final class UnavailableLog extends ChargerLog{

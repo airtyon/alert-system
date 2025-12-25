@@ -1,7 +1,10 @@
 package main;
 
+import deserializer.AlertDeserializer;
+import deserializer.LogDeserializer;
+import model.AlertCreatedEvent;
+import model.ChargerLog;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
-import org.apache.flink.api.common.serialization.SimpleStringSchema;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
 import org.apache.flink.streaming.api.datastream.DataStreamSource;
@@ -11,26 +14,26 @@ public class MainStream {
     public static void main(String[] args) throws Exception {
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
 
-        KafkaSource<String> logsSource = KafkaSource.<String>builder()
+        KafkaSource<ChargerLog> logsSource = KafkaSource.<ChargerLog>builder()
                 .setBootstrapServers("localhost:9092")
                 .setTopics("logs")
                 .setGroupId("flink")
                 .setStartingOffsets(OffsetsInitializer.earliest())
-                .setValueOnlyDeserializer(new SimpleStringSchema())
+                .setValueOnlyDeserializer(new LogDeserializer())
                 .build();
 
-        DataStreamSource<String> logsStream = env.fromSource(logsSource, WatermarkStrategy.noWatermarks(), "Kafka Source");
+        DataStreamSource<ChargerLog> logsStream = env.fromSource(logsSource, WatermarkStrategy.noWatermarks(), "Kafka logs");
         logsStream.print();
 
-        KafkaSource<String> alertsSource = KafkaSource.<String>builder()
+        KafkaSource<AlertCreatedEvent> alertsSource = KafkaSource.<AlertCreatedEvent>builder()
                 .setBootstrapServers("localhost:9092")
                 .setTopics("alerts")
                 .setGroupId("flink")
                 .setStartingOffsets(OffsetsInitializer.earliest())
-                .setValueOnlyDeserializer(new SimpleStringSchema())
+                .setValueOnlyDeserializer(new AlertDeserializer())
                 .build();
 
-        DataStreamSource<String> alertsStream = env.fromSource(alertsSource, WatermarkStrategy.noWatermarks(), "Kafka Source");
+        DataStreamSource<AlertCreatedEvent> alertsStream = env.fromSource(alertsSource, WatermarkStrategy.noWatermarks(), "Kafka alerts");
         alertsStream.print();
         env.execute("Kafka Stream Job");
     }
