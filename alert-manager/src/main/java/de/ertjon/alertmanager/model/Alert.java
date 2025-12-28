@@ -3,8 +3,6 @@ package de.ertjon.alertmanager.model;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import java.util.List;
-
 @Document
 public class Alert {
     @Id
@@ -12,7 +10,9 @@ public class Alert {
 
     private String user;
 
-    private List<Expression> expressions;
+    private Expression expression;
+
+    private boolean active;
 
     public String getId() {
         return id;
@@ -26,11 +26,19 @@ public class Alert {
         this.user = user;
     }
 
-    public List<Expression> getExpressions() {
-        return expressions;
+    public Expression getExpression() {
+        return expression;
     }
 
-    public void setExpressions(List<Expression> expressions) {
-        this.expressions = expressions;
+    public void setExpression(Expression expression) {
+        this.expression = expression;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

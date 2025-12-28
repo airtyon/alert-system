@@ -27,16 +27,25 @@ public class AlertService {
         Alert alert = alertRequest.toAlert();
         alert.setUser(getUser());
         alertRepo.save(alert);
-        createdEvent(alert).forEach(applicationEventPublisher::publishEvent);
+        applicationEventPublisher.publishEvent(createdEvent(alert));
+    }
+
+    public void createAlerts(List<CreateAlertRequest> alerts) {
+        String user = getUser();
+
+        List<Alert> list = alerts.stream()
+                .map(CreateAlertRequest::toAlert)
+                .toList();
+        list.forEach(alert -> alert.setUser(user));
+        List<Alert> persitedAlerts = alertRepo.saveAll(list);
+        persitedAlerts.forEach(alert -> applicationEventPublisher.publishEvent(createdEvent(alert)));
     }
 
     private String getUser() {
         return USERS.get(RANDOM.nextInt(USERS.size()));
     }
 
-    private List<AlertCreatedEvent> createdEvent(Alert alert) {
-        return alert.getExpressions().stream()
-                .map(expression -> new AlertCreatedEvent(alert.getUser(), expression.toTO()))
-                .toList();
+    private AlertCreatedEvent createdEvent(Alert alert) {
+        return new AlertCreatedEvent(alert.getUser(), alert.getId(), alert.getExpression().toTO(), alert.isActive());
     }
 }

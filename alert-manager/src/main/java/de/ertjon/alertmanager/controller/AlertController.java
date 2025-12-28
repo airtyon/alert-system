@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/alerts")
 public class AlertController {
@@ -22,6 +24,16 @@ public class AlertController {
     public ResponseEntity<String> createAlert(@RequestBody CreateAlertRequest alert) {
         try {
             alertService.createAlert(alert);
+            return new ResponseEntity<>("OK", HttpStatus.OK);
+        } catch (Exception e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping("batch")
+    public ResponseEntity<String> createAlerts(@RequestBody List<CreateAlertRequest> alertRequests) {
+        try {
+            alertService.createAlerts(alertRequests);
             return new ResponseEntity<>("OK", HttpStatus.OK);
         } catch (Exception e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
