@@ -4,6 +4,7 @@ import deserializer.AlertDeserializer;
 import deserializer.LogDeserializer;
 import model.AlertCreatedEvent;
 import model.ChargerLog;
+import model.Warning;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.serialization.SimpleStringSchema;
 import org.apache.flink.api.common.state.MapStateDescriptor;
@@ -43,7 +44,7 @@ public class MainStream {
         MapStateDescriptor<String, AlertCreatedEvent> alertRules = new MapStateDescriptor<>("alerts", String.class, AlertCreatedEvent.class);
         BroadcastStream<AlertCreatedEvent> broadcast = alertsStream.broadcast(alertRules);
 
-        SingleOutputStreamOperator<ChargerLog> warnings = logsStream.connect(broadcast).process(new LogProcessor(alertRules));
+        SingleOutputStreamOperator<Warning> warnings = logsStream.connect(broadcast).process(new LogProcessor(alertRules));
 
         KafkaSink<String> sink = KafkaSink.<String>builder()
                 .setBootstrapServers("localhost:9092")
@@ -53,7 +54,7 @@ public class MainStream {
                         .build())
                 .build();
 
-        warnings.map(ChargerLog::toString).sinkTo(sink);
+        warnings.map(Warning::toString).sinkTo(sink);
         env.execute("Kafka Stream Job");
     }
 }
