@@ -5,13 +5,16 @@ import de.ertjon.alertmanager.to.AlertTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
@@ -30,7 +33,7 @@ public class AlertController {
             alertService.createAlert(alert);
             return new ResponseEntity<>("OK", HttpStatus.OK);
         } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(e.getMessage(), INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -40,12 +43,17 @@ public class AlertController {
             alertService.createAlerts(alertRequests);
             return new ResponseEntity<>("OK", HttpStatus.OK);
         } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(e.getMessage(), INTERNAL_SERVER_ERROR);
         }
     }
 
     @GetMapping
     public ResponseEntity<List<AlertTO>> getAllAlerts() {
         return ok(alertService.getAlerts());
+    }
+
+    @PutMapping("{id}")
+    public ResponseEntity<AlertTO> setAlert(@PathVariable String id, @RequestBody UpdateAlertRequest updateAlertRequest) {
+        return ok(alertService.updateAlert(id, updateAlertRequest));
     }
 }

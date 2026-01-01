@@ -1,10 +1,13 @@
 package de.ertjon.alertmanager.service;
 
 import de.ertjon.alertmanager.controller.CreateAlertRequest;
+import de.ertjon.alertmanager.controller.UpdateAlertRequest;
 import de.ertjon.alertmanager.model.Alert;
+import de.ertjon.alertmanager.model.Expression;
 import de.ertjon.alertmanager.repo.AlertRepo;
 import de.ertjon.alertmanager.to.AlertCreatedEvent;
 import de.ertjon.alertmanager.to.AlertTO;
+import de.ertjon.alertmanager.to.ExpressionTO;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -46,6 +49,20 @@ public class AlertService {
         return mapAlerts(alertRepo.findAll());
     }
 
+    public AlertTO updateAlert(String id, UpdateAlertRequest updateAlertRequest) {
+        Alert alertInDb = alertRepo.findById(id).orElseThrow(() -> new RuntimeException("Alert with id " + id + " not found"));
+        final var expression = new Expression();
+        ExpressionTO expressionTO = updateAlertRequest.expression();
+        expression.setValue(expressionTO.value());
+        expression.setCondition(expressionTO.condition());
+        expression.setAttribute(expressionTO.attribute());
+        alertInDb.setExpression(expression);
+
+        Alert persistedAlert = alertRepo.save(alertInDb);
+        applicationEventPublisher.publishEvent(createdEvent(persistedAlert));
+        return toAlertToTO(persistedAlert);
+    }
+
     private String getUser() {
         return USERS.get(RANDOM.nextInt(USERS.size()));
     }
@@ -56,7 +73,11 @@ public class AlertService {
 
     private List<AlertTO> mapAlerts(List<Alert> alerts) {
         return alerts.stream()
-                .map(alert -> new AlertTO(alert.getId(), alert.getUser(), alert.getExpression().toTO(), alert.isActive()))
+                .map(this::toAlertToTO)
                 .toList();
+    }
+
+    private AlertTO toAlertToTO(Alert alert) {
+        return new AlertTO(alert.getId(), alert.getUser(), alert.getExpression().toTO(), alert.isActive());
     }
 }
