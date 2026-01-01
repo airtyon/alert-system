@@ -4,6 +4,7 @@ import de.ertjon.alertmanager.service.AlertService;
 import de.ertjon.alertmanager.to.AlertTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,5 +56,10 @@ public class AlertController {
     @PutMapping("{id}")
     public ResponseEntity<AlertTO> setAlert(@PathVariable String id, @RequestBody UpdateAlertRequest updateAlertRequest) {
         return ok(alertService.updateAlert(id, updateAlertRequest));
+    }
+
+    @DeleteMapping("{id}")
+    public ResponseEntity<AlertTO> deleteAlert(@PathVariable String id) {
+        return ok(alertService.deleteAlert(id));
     }
 }

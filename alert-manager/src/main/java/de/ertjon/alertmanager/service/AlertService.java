@@ -63,6 +63,14 @@ public class AlertService {
         return toAlertToTO(persistedAlert);
     }
 
+    public AlertTO deleteAlert(String id) {
+        Alert alertInDb = alertRepo.findById(id).orElseThrow(() -> new RuntimeException("Alert with id " + id + " not found"));
+        alertInDb.setActive(false);
+        Alert persistedAlert = alertRepo.save(alertInDb);
+        applicationEventPublisher.publishEvent(createdEvent(persistedAlert));
+        return toAlertToTO(persistedAlert);
+    }
+
     private String getUser() {
         return USERS.get(RANDOM.nextInt(USERS.size()));
     }
