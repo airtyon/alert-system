@@ -1,5 +1,8 @@
 package main;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import deserializer.AlertDeserializer;
 import deserializer.LogDeserializer;
 import model.AlertCreatedEvent;
@@ -18,6 +21,9 @@ import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 
 public class MainStream {
+    private static final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule());
+
     public static void main(String[] args) throws Exception {
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
 
@@ -54,7 +60,15 @@ public class MainStream {
                         .build())
                 .build();
 
-        warnings.map(Warning::toString).sinkTo(sink);
+        warnings.map(MainStream::toJson).sinkTo(sink);
         env.execute("Kafka Stream Job");
+    }
+
+    private static String toJson(Warning warning) {
+        try {
+            return objectMapper.writeValueAsString(warning);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize warning to JSON", e);
+        }
     }
 }

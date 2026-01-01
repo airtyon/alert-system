@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warning Monitor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #333;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.875rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #666;
+        }
+
+        .status-dot.connected {
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        .status-dot.disconnected {
+            background: #ef4444;
+        }
+
+        .stats {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #16213e;
+            padding: 16px 24px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #f59e0b;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .warnings-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #16213e;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .warnings-table th,
+        .warnings-table td {
+            padding: 12px 16px;
+            text-align: left;
+        }
+
+        .warnings-table th {
+            background: #0f3460;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .warnings-table tr {
+            border-bottom: 1px solid #333;
+        }
+
+        .warnings-table tr:last-child {
+            border-bottom: none;
+        }
+
+        .warnings-table tr.new-row {
+            animation: highlight 2s ease-out;
+        }
+
+        @keyframes highlight {
+            from {
+                background: rgba(245, 158, 11, 0.3);
+            }
+            to {
+                background: transparent;
+            }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .badge-status {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px;
+            color: #666;
+        }
+
+        .timestamp {
+            color: #888;
+            font-size: 0.875rem;
+        }
+
+        .clear-btn {
+            background: #333;
+            color: #eee;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+
+        .clear-btn:hover {
+            background: #444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚡ Warning Monitor</h1>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <button class="clear-btn" onclick="clearWarnings()">Clear All</button>
+                <div class="status">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Total Warnings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="lastMinute">0</div>
+                <div class="stat-label">Last Minute</div>
+            </div>
+        </div>
+
+        <table class="warnings-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>User</th>
+                    <th>Charger ID</th>
+                    <th>Temp (°C)</th>
+                    <th>Voltage (V)</th>
+                    <th>Current (A)</th>
+                    <th>Error</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="warningsBody">
+                <tr class="empty-state" id="emptyState">
+                    <td colspan="8">Waiting for warnings...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const warnings = [];
+        let eventSource = null;
+
+        function connect() {
+            eventSource = new EventSource('/warnings/stream');
+
+            eventSource.addEventListener('warning', (event) => {
+                const warning = JSON.parse(event.data);
+                addWarning(warning);
+            });
+
+            eventSource.onopen = () => {
+                document.getElementById('statusDot').classList.add('connected');
+                document.getElementById('statusDot').classList.remove('disconnected');
+                document.getElementById('statusText').textContent = 'Connected';
+            };
+
+            eventSource.onerror = () => {
+                document.getElementById('statusDot').classList.remove('connected');
+                document.getElementById('statusDot').classList.add('disconnected');
+                document.getElementById('statusText').textContent = 'Disconnected - Reconnecting...';
+            };
+        }
+
+        function addWarning(warning) {
+            warning.receivedAt = new Date();
+            warnings.unshift(warning);
+
+            if (warnings.length > 100) {
+                warnings.pop();
+            }
+
+            updateUI();
+        }
+
+        function updateUI() {
+            const tbody = document.getElementById('warningsBody');
+
+            document.getElementById('totalCount').textContent = warnings.length;
+            const oneMinuteAgo = new Date(Date.now() - 60000);
+            const lastMinuteCount = warnings.filter(w => w.receivedAt > oneMinuteAgo).length;
+            document.getElementById('lastMinute').textContent = lastMinuteCount;
+
+            if (warnings.length === 0) {
+                tbody.innerHTML = '<tr class="empty-state"><td colspan="8">Waiting for warnings...</td></tr>';
+                return;
+            }
+
+            // Rebuild table
+            tbody.innerHTML = warnings.map((w, i) => `
+                <tr class="${i === 0 ? 'new-row' : ''}">
+                    <td class="timestamp">${formatTime(w.timestamp)}</td>
+                    <td>${escapeHtml(w.user)}</td>
+                    <td>${escapeHtml(w.chargerId)}</td>
+                    <td>${w.temperature}</td>
+                    <td>${w.voltage}</td>
+                    <td>${w.current}</td>
+                    <td>${w.errorCode ? `<span class="badge badge-error">${escapeHtml(w.errorCode)}</span>` : '-'}</td>
+                    <td><span class="badge badge-status">${escapeHtml(w.status)}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function formatTime(timestamp) {
+            if (!timestamp) return '-';
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function clearWarnings() {
+            warnings.length = 0;
+            updateUI();
+        }
+
+        connect();
+
+        setInterval(() => {
+            const oneMinuteAgo = new Date(Date.now() - 60000);
+            const lastMinuteCount = warnings.filter(w => w.receivedAt > oneMinuteAgo).length;
+            document.getElementById('lastMinute').textContent = lastMinuteCount;
+        }, 10000);
+    </script>
+</body>
+</html>
