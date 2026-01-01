@@ -4,6 +4,7 @@ import de.ertjon.alertmanager.controller.CreateAlertRequest;
 import de.ertjon.alertmanager.model.Alert;
 import de.ertjon.alertmanager.repo.AlertRepo;
 import de.ertjon.alertmanager.to.AlertCreatedEvent;
+import de.ertjon.alertmanager.to.AlertTO;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -37,8 +38,12 @@ public class AlertService {
                 .map(CreateAlertRequest::toAlert)
                 .toList();
         list.forEach(alert -> alert.setUser(user));
-        List<Alert> persitedAlerts = alertRepo.saveAll(list);
-        persitedAlerts.forEach(alert -> applicationEventPublisher.publishEvent(createdEvent(alert)));
+        List<Alert> persistedAlerts = alertRepo.saveAll(list);
+        persistedAlerts.forEach(alert -> applicationEventPublisher.publishEvent(createdEvent(alert)));
+    }
+
+    public List<AlertTO> getAlerts() {
+        return mapAlerts(alertRepo.findAll());
     }
 
     private String getUser() {
@@ -47,5 +52,11 @@ public class AlertService {
 
     private AlertCreatedEvent createdEvent(Alert alert) {
         return new AlertCreatedEvent(alert.getUser(), alert.getId(), alert.getExpression().toTO(), alert.isActive());
+    }
+
+    private List<AlertTO> mapAlerts(List<Alert> alerts) {
+        return alerts.stream()
+                .map(alert -> new AlertTO(alert.getId(), alert.getUser(), alert.getExpression().toTO(), alert.isActive()))
+                .toList();
     }
 }
