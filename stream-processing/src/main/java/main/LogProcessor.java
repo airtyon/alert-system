@@ -42,11 +42,7 @@ public class LogProcessor extends BroadcastProcessFunction<ChargerLog, AlertCrea
                 Optional<ToIntFunction<ChargerLog>> optionalAttribute = getActualValue(attribute);
                 Optional<BiPredicate<Integer, Integer>> optionalCondition = getCondition(condition);
 
-                if (optionalAttribute.isEmpty()) {
-                    continue;
-                }
-
-                if (optionalCondition.isEmpty()) {
+                if (optionalAttribute.isEmpty() || optionalCondition.isEmpty()) {
                     continue;
                 }
 
