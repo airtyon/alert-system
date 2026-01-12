@@ -13,7 +13,25 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    healthcheck:
+      test: /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+      interval: 5s
+      timeout: 10s
+      retries: 5
+  kafka-init:
+    image: apache/kafka:latest
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command: >
+      sh -c "
+        /opt/kafka/bin/kafka-topics.sh --create --if-not-exists --topic logs --bootstrap-server kafka:29092 --partitions 1 --replication-factor 1 &&
+        /opt/kafka/bin/kafka-topics.sh --create --if-not-exists --topic alerts --bootstrap-server kafka:29092 --partitions 1 --replication-factor 1 &&
+        /opt/kafka/bin/kafka-topics.sh --create --if-not-exists --topic warnings --bootstrap-server kafka:29092 --partitions 1 --replication-factor 1 &&
+        echo 'Topics created successfully'
+      "
   mongodb:
     image: mongo:latest
     ports:
@@ -30,7 +48,7 @@ services:
       - "8080:8080"
     depends_on:
       - mongodb
-      - kafka
+      - kafka-init
     environment:
       SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/alertdb
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -39,7 +57,25 @@ services:
       context: ./log-generator
       dockerfile: Dockerfile
     depends_on:
-      - kafka
+      - kafka-init
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  stream-processing:
+    build:
+      context: ./stream-processing
+      dockerfile: Dockerfile
+    depends_on:
+      - kafka-init
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  alert-ui:
+    build:
+      context: ./alert-ui
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - alert-manager
 
 volumes:
   mongodb_data:

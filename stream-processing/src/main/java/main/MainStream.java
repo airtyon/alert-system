@@ -26,9 +26,10 @@ public class MainStream {
 
     public static void main(String[] args) throws Exception {
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
+        String bootstrapServers = System.getenv().getOrDefault("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092");
 
         KafkaSource<ChargerLog> logsSource = KafkaSource.<ChargerLog>builder()
-                .setBootstrapServers("localhost:9092")
+                .setBootstrapServers(bootstrapServers)
                 .setTopics("logs")
                 .setGroupId("flink")
                 .setStartingOffsets(OffsetsInitializer.earliest())
@@ -38,7 +39,7 @@ public class MainStream {
         DataStreamSource<ChargerLog> logsStream = env.fromSource(logsSource, WatermarkStrategy.noWatermarks(), "Kafka logs");
 
         KafkaSource<AlertCreatedEvent> alertsSource = KafkaSource.<AlertCreatedEvent>builder()
-                .setBootstrapServers("localhost:9092")
+                .setBootstrapServers(bootstrapServers)
                 .setTopics("alerts")
                 .setGroupId("flink")
                 .setStartingOffsets(OffsetsInitializer.earliest())
@@ -53,7 +54,7 @@ public class MainStream {
         SingleOutputStreamOperator<Warning> warnings = logsStream.connect(broadcast).process(new LogProcessor(alertRules));
 
         KafkaSink<String> sink = KafkaSink.<String>builder()
-                .setBootstrapServers("localhost:9092")
+                .setBootstrapServers(bootstrapServers)
                 .setRecordSerializer(KafkaRecordSerializationSchema.builder()
                         .setTopic("warnings")
                         .setValueSerializationSchema(new SimpleStringSchema())
