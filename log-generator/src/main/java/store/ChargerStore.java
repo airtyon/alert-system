@@ -80,16 +80,13 @@ public class ChargerStore {
         return firstHealthy.orElseThrow(RuntimeException::new).getKey();
     }
 
-    public String cleanUpChargerStates() {
-        Optional<Map.Entry<String, ChargerState>> first = CHARGERS.entrySet()
+    public void cleanUpChargerStates() {
+        System.out.println("Cleaning up charger states...");
+        CHARGERS.entrySet()
                 .stream()
                 .filter(entry -> entry.getValue().state != State.HEALTHY)
-                .findFirst();
-
-        first
+                .findFirst()
                 .ifPresent(entry -> entry.setValue(new ChargerState(State.HEALTHY, ALIVE)));
-
-        return first.orElseThrow(RuntimeException::new).getKey();
     }
 
     private Optional<Map.Entry<String, ChargerState>> getFirstHealthy() {
