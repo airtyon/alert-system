@@ -12,6 +12,7 @@ import static enums.ChargerStatus.UNAVAILABLE;
 
 public class HeartbeatProcessor extends KeyedProcessFunction<String, ChargerLog, HeartbeatWarning> {
 
+    private static final int TWO_MINUTES = 120_000;
     private ValueState<Long> inactivityTimerState;
 
     @Override
@@ -25,13 +26,13 @@ public class HeartbeatProcessor extends KeyedProcessFunction<String, ChargerLog,
         if (prevTimerTimestamp != null) {
             context.timerService().deleteProcessingTimeTimer(prevTimerTimestamp);
         }
-        long newTimerTimestamp = context.timerService().currentProcessingTime() + 10_000;
+        long newTimerTimestamp = context.timerService().currentProcessingTime() + TWO_MINUTES;
         context.timerService().registerProcessingTimeTimer(newTimerTimestamp);
         inactivityTimerState.update(newTimerTimestamp);
     }
 
     @Override
-    public void onTimer(long timestamp, KeyedProcessFunction<String, ChargerLog, HeartbeatWarning>.OnTimerContext ctx, Collector<HeartbeatWarning> out) throws Exception {
+    public void onTimer(long timestamp, KeyedProcessFunction<String, ChargerLog, HeartbeatWarning>.OnTimerContext ctx, Collector<HeartbeatWarning> out) {
         out.collect(
                 new  HeartbeatWarning(
                         ctx.getCurrentKey(),

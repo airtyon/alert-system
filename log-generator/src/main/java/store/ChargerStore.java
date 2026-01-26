@@ -1,20 +1,26 @@
 package store;
 
-import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
-public class ChargerStore {
-    private static final int CAPACITY = 1_000;
+import static java.time.Instant.now;
+
+public final class ChargerStore {
+    private static final int CAPACITY = 100;
     private static final int LENGTH = 7;
     private static final String CANDIDATE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
     public static final long ALIVE = -1L;
+    private static final int TWO_MINUTES = 120_000;
 
     private static final Random random = new Random();
     private static final Map<String, ChargerState> CHARGERS = new ConcurrentHashMap<>();
+    private static final List<String> CHARGER_IDS = new ArrayList<>();
+    private final AtomicInteger roundRobinIndex = new AtomicInteger(0);
 
     private static ChargerStore instance;
 
@@ -31,7 +37,11 @@ public class ChargerStore {
     }
 
     private ChargerStore() {
-        IntStream.range(0, CAPACITY).forEach(__ -> CHARGERS.put(generateChargerId(), new ChargerState(State.HEALTHY, ALIVE)));
+        IntStream.range(0, CAPACITY).forEach(__ -> {
+            String id = generateChargerId();
+            CHARGERS.put(id, new ChargerState(State.HEALTHY, ALIVE));
+            CHARGER_IDS.add(id);
+        });
     }
 
     public static ChargerStore getInstance() {
@@ -67,41 +77,35 @@ public class ChargerStore {
     }
 
     public String noHeartbeat() {
-        Optional<Map.Entry<String, ChargerState>> firstHealthy = getFirstHealthy();
-
-        firstHealthy
-                .ifPresent(entry -> entry.setValue(new ChargerState(State.NO_HEARTBEAT, Instant.now().toEpochMilli())));
-
-        return firstHealthy.orElseThrow(RuntimeException::new).getKey();
+        return update(State.NO_HEARTBEAT);
     }
 
     public String healthy() {
-        Optional<Map.Entry<String, ChargerState>> firstHealthy = getFirstHealthy();
-        return firstHealthy.orElseThrow(RuntimeException::new).getKey();
+        return update(State.HEALTHY);
     }
 
-    public void cleanUpChargerStates() {
-        System.out.println("Cleaning up charger states...");
-        CHARGERS.entrySet()
-                .stream()
-                .filter(entry -> entry.getValue().state != State.HEALTHY)
-                .findFirst()
-                .ifPresent(entry -> entry.setValue(new ChargerState(State.HEALTHY, ALIVE)));
-    }
-
-    private Optional<Map.Entry<String, ChargerState>> getFirstHealthy() {
-        return CHARGERS.entrySet()
-                .stream()
-                .filter(entry -> entry.getValue().state == State.HEALTHY)
-                .findFirst();
+    private String nextChargerRoundRobin() {
+        int index = roundRobinIndex.getAndUpdate(i -> (i + 1) % CHARGER_IDS.size());
+        return CHARGER_IDS.get(index);
     }
 
     private String update(State state) {
-        Optional<Map.Entry<String, ChargerState>> firstHealthy = getFirstHealthy();
+        String chargerId = nextChargerRoundRobin();
+        ChargerState oldChargerState = CHARGERS.get(chargerId);
 
-        getFirstHealthy()
-                .ifPresent(entry -> entry.setValue(new ChargerState(state, ALIVE)));
+        long now = now().toEpochMilli();
 
-        return firstHealthy.orElseThrow(RuntimeException::new).getKey();
+        if (oldChargerState.state == State.NO_HEARTBEAT) {
+            if (now - oldChargerState.timestamp > TWO_MINUTES) {
+                CHARGERS.put(chargerId, new ChargerState(state, ALIVE));
+                return chargerId;
+            }
+            return update(state);
+        }
+
+        long timestamp = state == State.NO_HEARTBEAT ? now : ALIVE;
+        CHARGERS.put(chargerId, new ChargerState(state, timestamp));
+
+        return chargerId;
     }
 }
