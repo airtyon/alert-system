@@ -46,7 +46,7 @@ public class AlertService {
     }
 
     public List<AlertTO> getAlerts() {
-        return mapAlerts(alertRepo.findAll());
+        return mapAlerts(alertRepo.findByActiveTrue());
     }
 
     public AlertTO updateAlert(String id, UpdateAlertRequest updateAlertRequest) {
