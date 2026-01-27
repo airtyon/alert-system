@@ -36,7 +36,7 @@ public class HeartbeatProcessor extends KeyedProcessFunction<String, ChargerLog,
         out.collect(
                 new  HeartbeatWarning(
                         ctx.getCurrentKey(),
-                        "No Heartbeat for at least 10s",
+                        "No Heartbeat for at least 2 minutes",
                         timestamp,
                         UNAVAILABLE
                 )
