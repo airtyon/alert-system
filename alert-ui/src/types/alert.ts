@@ -52,6 +52,12 @@ export interface Warning {
   status: string;
 }
 
+// Stats from Flink (matches stream-processing LogTypeCount record)
+export interface LogTypeStat {
+  logType: string;
+  count: number;
+}
+
 // Display helpers
 export const ATTRIBUTE_LABELS: Record<Attribute, string> = {
   [Attribute.TEMPERATURE]: 'Temperature',

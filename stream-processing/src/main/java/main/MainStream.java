@@ -8,7 +8,9 @@ import deserializer.LogDeserializer;
 import model.AlertCreatedEvent;
 import model.ChargerLog;
 import model.HeartbeatWarning;
+import model.LogTypeCount;
 import model.Warning;
+import org.apache.flink.api.common.functions.AggregateFunction;
 import org.apache.flink.api.common.serialization.SimpleStringSchema;
 import org.apache.flink.api.common.state.MapStateDescriptor;
 import org.apache.flink.api.common.state.StateTtlConfig;
@@ -20,6 +22,10 @@ import org.apache.flink.streaming.api.datastream.BroadcastStream;
 import org.apache.flink.streaming.api.datastream.DataStreamSource;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
+import org.apache.flink.streaming.api.functions.windowing.ProcessWindowFunction;
+import org.apache.flink.streaming.api.windowing.assigners.TumblingProcessingTimeWindows;
+import org.apache.flink.streaming.api.windowing.windows.TimeWindow;
+import org.apache.flink.util.Collector;
 
 import java.time.Duration;
 
@@ -63,13 +69,20 @@ public class MainStream {
                 .build();
         alertRules.enableTimeToLive(ttlConfig);
 
-
         BroadcastStream<AlertCreatedEvent> broadcast = alertsStream.broadcast(alertRules);
 
         KafkaSink<String> sink = KafkaSink.<String>builder()
                 .setBootstrapServers(bootstrapServers)
                 .setRecordSerializer(KafkaRecordSerializationSchema.builder()
                         .setTopic("warnings")
+                        .setValueSerializationSchema(new SimpleStringSchema())
+                        .build())
+                .build();
+
+        KafkaSink<String> statsSink = KafkaSink.<String>builder()
+                .setBootstrapServers(bootstrapServers)
+                .setRecordSerializer(KafkaRecordSerializationSchema.builder()
+                        .setTopic("stats")
                         .setValueSerializationSchema(new SimpleStringSchema())
                         .build())
                 .build();
@@ -86,9 +99,50 @@ public class MainStream {
                 .map(MainStream::toJson)
                 .returns(String.class);
 
+        logsStream
+                .keyBy(ChargerLog::getLogStatus)
+                .window(TumblingProcessingTimeWindows.of(Duration.ofSeconds(10)))
+                .aggregate(count(), getProcessWindowFunction())
+                .map(MainStream::toJson)
+                .sinkTo(statsSink);
+
         alertWarnings.union(heartbeatWarnings).sinkTo(sink);
 
         env.execute("Kafka Stream Job");
+    }
+
+    private static ProcessWindowFunction<Integer, LogTypeCount, String, TimeWindow> getProcessWindowFunction() {
+        return new ProcessWindowFunction<>() {
+            @Override
+            public void process(String status, ProcessWindowFunction<Integer, LogTypeCount, String, TimeWindow>.Context context, Iterable<Integer> counts, Collector<LogTypeCount> collector) throws Exception {
+                int count = counts.iterator().next();
+                collector.collect(new  LogTypeCount(status, count));
+            }
+        };
+    }
+
+    private static AggregateFunction<ChargerLog, Integer, Integer> count() {
+        return new AggregateFunction<>() {
+            @Override
+            public Integer createAccumulator() {
+                return 0;
+            }
+
+            @Override
+            public Integer add(ChargerLog chargerLog, Integer accumulator) {
+                return accumulator + 1;
+            }
+
+            @Override
+            public Integer getResult(Integer accumulator) {
+                return accumulator;
+            }
+
+            @Override
+            public Integer merge(Integer a, Integer b) {
+                return a + b;
+            }
+        };
     }
 
     private static String toJson(Warning warning) {
@@ -102,6 +156,14 @@ public class MainStream {
     private static String toJson(HeartbeatWarning warning) {
         try {
             return objectMapper.writeValueAsString(warning);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static String toJson(LogTypeCount logTypeCount) {
+        try {
+            return objectMapper.writeValueAsString(logTypeCount);
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }

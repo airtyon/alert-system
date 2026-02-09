@@ -1,4 +1,5 @@
 import { useWarningStream } from '../hooks/useWarningStream';
+import { useStatsStream } from '../hooks/useStatsStream';
 import { Button, Card, CardContent, CardHeader, Badge } from '../components/ui';
 import type { Warning } from '../types/alert';
 
@@ -76,10 +77,37 @@ function ConnectionStatus({ isConnected }: { isConnected: boolean }) {
   );
 }
 
+function StatsPanel({ stats }: { stats: Record<string, number> }) {
+  const entries = Object.entries(stats);
+
+  if (entries.length === 0) {
+    return (
+      <div className="text-sm text-gray-500 text-center py-4">
+        Waiting for stats...
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      {entries.map(([logType, count]) => (
+        <div
+          key={logType}
+          className="bg-white border border-gray-200 rounded-lg p-4 text-center"
+        >
+          <p className="text-2xl font-bold text-indigo-600">{count}</p>
+          <p className="text-sm text-gray-600 mt-1">{logType}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function WarningsPage() {
   const { warnings, isConnected, error, clearWarnings } = useWarningStream({
     maxWarnings: 50,
   });
+  const { stats, isConnected: statsConnected } = useStatsStream();
 
   return (
     <div className="space-y-6">
@@ -91,12 +119,24 @@ export function WarningsPage() {
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <ConnectionStatus isConnected={isConnected} />
+          <ConnectionStatus isConnected={isConnected && statsConnected} />
           <Button variant="secondary" size="sm" onClick={clearWarnings}>
             Clear All
           </Button>
         </div>
       </div>
+
+      {/* Stats Panel */}
+      <Card>
+        <CardHeader>
+          <h2 className="text-lg font-semibold text-gray-900">
+            Log Types (per minute)
+          </h2>
+        </CardHeader>
+        <CardContent>
+          <StatsPanel stats={stats} />
+        </CardContent>
+      </Card>
 
       {error && (
         <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">

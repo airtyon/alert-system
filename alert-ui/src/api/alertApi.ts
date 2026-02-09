@@ -44,3 +44,6 @@ export const alertApi = {
 
 // SSE endpoint for warnings stream
 export const WARNINGS_STREAM_URL = '/api/warnings/stream';
+
+// SSE endpoint for stats stream
+export const STATS_STREAM_URL = '/api/stats/stream';
