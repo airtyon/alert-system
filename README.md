@@ -1,174 +1,79 @@
 # Alert System
 
-A real-time monitoring and alerting platform for EV (Electric Vehicle) charger infrastructure. The system processes streaming charger telemetry data, evaluates user-defined alert rules, and delivers warnings through a reactive web interface.
+A side project for learning [Apache Flink](https://flink.apache.org/) by building something small but complete.
 
-## Architecture Overview
+It simulates 100 EV chargers that constantly send logs. You create rules in a web UI, such as *temperature greater than 60*, and Flink checks every log against them. Matches show up live in the browser.
 
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  Log Generator  │────▶│     Kafka       │────▶│ Stream Processing│
-│   (Simulator)   │     │                 │     │   (Flink)        │
-└─────────────────┘     │  Topics:        │     └────────┬─────────┘
-                        │  - logs         │              │
-┌─────────────────┐     │  - alerts       │              │
-│  Alert Manager  │────▶│  - warnings     │◀─────────────┘
-│  (Spring Boot)  │◀────│  - stats        │
-└────────┬────────┘     └─────────────────┘
-         │
-         │ REST API + SSE
-         ▼
-┌─────────────────┐
-│    Alert UI     │
-│    (React)      │
-└─────────────────┘
-```
+It's still rough around the edges, so some things might break ^^
 
-## Components
+## Getting started
 
-| Component | Technology | Description |
-|-----------|------------|-------------|
-| **alert-manager** | Spring Boot 4, MongoDB, Kafka | Backend API for managing alerts, streams warnings via SSE |
-| **stream-processing** | Apache Flink 2.x | Real-time log processing and alert evaluation |
-| **log-generator** | Java, Kafka Producer | Simulates EV charger telemetry data |
-| **alert-ui** | React 19, TypeScript, TailwindCSS | Web dashboard for monitoring and alert management |
-
-## Data Flow
-
-1. **Log Generator** produces simulated charger logs to Kafka `logs` topic every 400ms
-2. **Alert Manager** receives user-defined alert rules and publishes them to Kafka `alerts` topic
-3. **Stream Processing** (Flink):
-   - Consumes logs and evaluates them against broadcast alert rules
-   - Monitors charger heartbeats (detects 2-minute inactivity)
-   - Aggregates log statistics per 10-second windows
-   - Publishes warnings to `warnings` topic and stats to `stats` topic
-4. **Alert Manager** consumes warnings/stats and streams them to clients via SSE
-5. **Alert UI** displays real-time warnings and allows alert rule management
-
-## Charger Log Attributes
-
-| Attribute | Description | Normal Range |
-|-----------|-------------|--------------|
-| `temperature` | Charger temperature in °C | 30-50 |
-| `voltage` | Operating voltage in V | 50-100 |
-| `current` | Operating current in A | 150-200 |
-| `status` | Charger status | `AVAILABLE`, `FAULTED`, `UNAVAILABLE` |
-| `errorCode` | Error code (000 = OK) | 000 |
-
-## Alert Rule Configuration
-
-Alerts are defined with expressions consisting of:
-- **Attribute**: `TEMPERATURE`, `VOLTAGE`, `CURRENT`, `STATUS`
-- **Condition**: `<`, `<=`, `=`, `>`, `>=`, `!=`
-- **Value**: Threshold value
-
-Example: "Temperature > 60" triggers a warning when any charger reports temperature above 60°C.
-
-## Getting Started
-
-### Prerequisites
-
-- Docker & Docker Compose
-- Java 21 (for local development)
-- Node.js 20+ (for UI development)
-
-### Quick Start with Docker Compose
+All you need is Docker, with ports 3000, 8080, 9092 and 27017 free.
 
 ```bash
-# Start all services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Access the UI
-open http://localhost:3000
+docker compose up -d --build
 ```
 
-### Service Endpoints
+The first build takes several minutes. Then:
 
-| Service | URL | Description |
-|---------|-----|-------------|
-| Alert UI | http://localhost:3000 | Web dashboard |
-| Alert Manager API | http://localhost:8080 | REST API |
-| Kafka | localhost:9092 | Message broker |
-| MongoDB | localhost:27017 | Alert storage |
+1. Open <http://localhost:3000>. On the **Warnings** page, log counts start to appear after a few seconds.
+2. Go to **Alerts** and create a rule: *Temperature*, *Greater than*, `60`.
+3. Go back to **Warnings** and watch the matches arrive.
 
-### API Endpoints
+Leave it running for a few minutes and you will also see warnings for chargers that went silent. These have no temperature, voltage or current readings.
 
-```
-GET    /alerts              # List all active alerts
-POST   /alerts              # Create new alert
-POST   /alerts/batch        # Create multiple alerts
-PUT    /alerts/{id}         # Update alert
-DELETE /alerts/{id}         # Delete (deactivate) alert
-GET    /warnings/stream     # SSE stream of warnings
-GET    /stats/stream        # SSE stream of log statistics
-```
-
-## Local Development
-
-### Running Services Individually
+To stop and reset everything:
 
 ```bash
-# Start infrastructure only
-docker-compose up -d kafka mongodb
-
-# Run Alert Manager
-cd alert-manager
-./mvnw spring-boot:run
-
-# Run Stream Processing
-cd stream-processing
-./mvnw package
-java -jar target/stream-processing-1.0-SNAPSHOT.jar
-
-# Run Log Generator
-cd log-generator
-./mvnw package
-java -jar target/log-generator-1.0-SNAPSHOT.jar
-
-# Run UI in development mode
-cd alert-ui
-npm install
-npm run dev
+docker compose down -v
 ```
 
-## Kafka Topics
+> [!TIP]
+> Use whole numbers with Temperature, Voltage or Current. *Status* rules and decimals are not supported yet and stop the Flink job until the rule is deleted.
 
-| Topic | Producer | Consumer | Description |
-|-------|----------|----------|-------------|
-| `logs` | log-generator | stream-processing | Raw charger telemetry |
-| `alerts` | alert-manager | stream-processing | Alert rule definitions |
-| `warnings` | stream-processing | alert-manager | Triggered alert warnings |
-| `stats` | stream-processing | alert-manager | Log type statistics |
+## How it works
 
-## Warning Types
-
-1. **Alert Warnings**: Triggered when log data matches user-defined alert expressions
-2. **Heartbeat Warnings**: Generated when a charger hasn't sent logs for 2+ minutes
-
-## Project Structure
-
-```
-alert-system/
-├── alert-manager/          # Spring Boot backend
-├── alert-ui/               # React frontend
-├── log-generator/          # Charger log simulator
-├── stream-processing/      # Flink stream processing
-├── docker-compose.yml      # Orchestration
-└── README.md
+```mermaid
+flowchart LR
+    GEN[log-generator] -->|logs| FLINK[stream-processing<br/>Flink]
+    AM[alert-manager<br/>Spring Boot] -->|alerts| FLINK
+    FLINK -->|warnings, stats| AM
+    AM <--> DB[(MongoDB)]
+    UI[alert-ui<br/>React] -->|REST| AM
+    AM -->|live events| UI
 ```
 
-## Technology Stack
+`logs`, `alerts`, `warnings` and `stats` are Kafka topics.
 
-- **Backend**: Spring Boot 4, Spring Data MongoDB, Spring Kafka
-- **Stream Processing**: Apache Flink 2.x with Kafka Connector
-- **Message Broker**: Apache Kafka (KRaft mode)
-- **Database**: MongoDB
-- **Frontend**: React 19, TypeScript, TailwindCSS 4, React Query
-- **Build Tools**: Maven, Vite
-- **Runtime**: Java 21, Node.js
+| Folder | What it does |
+|---|---|
+| `log-generator` | Sends a charger log every 400 ms. About 4 in 10 are abnormal, such as a high temperature or a fault |
+| `stream-processing` | The Flink job, and the heart of the project |
+| `alert-manager` | Stores the rules, sends them to Flink and forwards the results to the browser |
+| `alert-ui` | Web UI for managing rules and watching warnings |
 
-## License
+## The Flink part
 
-This project is for demonstration purposes.
+The job is defined in [`MainStream.java`](stream-processing/src/main/java/main/MainStream.java). It reads the charger logs and does three things with them, each showing a different Flink concept:
+
+| Feature | Flink concept | Code |
+|---|---|---|
+| **Check logs against rules** that can change while the job runs | Broadcast state: every rule is sent to all parallel instances of the operator | [`LogProcessor`](stream-processing/src/main/java/main/LogProcessor.java) |
+| **Detect silent chargers** after 2 minutes without a log | Keyed state and timers: each charger has its own timer, reset by every log | [`HeartbeatProcessor`](stream-processing/src/main/java/main/HeartbeatProcessor.java) |
+| **Count logs by type** every 10 seconds | Tumbling windows with an aggregate function | [`MainStream`](stream-processing/src/main/java/main/MainStream.java) |
+
+A good reading order is `MainStream`, then `LogProcessor`, then `HeartbeatProcessor`.
+
+Flink runs embedded in a plain Java process here, so there is no cluster to set up.
+
+## Changing the code
+
+After editing a service, rebuild just that one:
+
+```bash
+docker compose up -d --build stream-processing
+```
+
+## Built with
+
+Java 21, Apache Flink 2.1, Apache Kafka, Spring Boot 4, MongoDB, React 19 and TypeScript.
